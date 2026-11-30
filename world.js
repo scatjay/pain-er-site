@@ -145,12 +145,26 @@
 
     /* ── 查詢 ── */
     function hidden(ent, t) { return hideIntervals.some(function (h) { return h.pid === ent.pid && ent.kind === 'staff' && t >= h.t0 && t <= h.t1; }); }
+    /* 11-30：時鐘走到時段結束（19:00／07:00）就停住，世界秒固定在最後一刻。那一刻若有人正走在走道上（離院護理師小雅每天都剛好這樣），
+       她就永遠停在走道——走道不能訪談、時間又不再走，學生回報「小雅卡在走廊、NPC 都不動、時間流速沒用」（11-17、11-22、11-23、11-26）。
+       停住的那一刻改成：走道上的人回到他最後一次待在房間裡的位置（往前找，最多 10 模擬分鐘）。只影響時鐘已經到頭之後。 */
+    var END_T = (data.SIM.END - data.SIM.START) * data.SIM.SECONDS_PER_SIM_MIN;
+    function settledPos(ent, t, pos) {
+      var lr = pos.room && LAYOUT.room(pos.room);
+      if (pos.state !== 'move' || !lr || lr.type === 'room') return pos;
+      for (var back = 2.5; back <= 10 * data.SIM.SECONDS_PER_SIM_MIN; back += 2.5) {
+        var p2 = NPC.positionAt(ent.timeline, t - back), r2 = p2.room && LAYOUT.room(p2.room);
+        if (p2.state === 'idle' && r2 && r2.type === 'room') return p2;
+      }
+      return pos;
+    }
     function at(t) {
       var out = [];
       entities.forEach(function (ent) {
         if (hidden(ent, t)) return;
         var pos = NPC.positionAt(ent.timeline, t);
         if (pos.state === 'unborn' || pos.state === 'gone' || pos.state === 'away') return;
+        if (t >= END_T) pos = settledPos(ent, t, pos);
         out.push({ ent: ent, pos: pos });
       });
       return out;
