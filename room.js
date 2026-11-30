@@ -130,7 +130,7 @@
   function buildDots() { $('ckDots').innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>'; }
   S.refreshDots = function () {
     var e = APP.evaluate(); if (!e) return; cur.ev = e;
-    Array.prototype.forEach.call($('ckDots').children, function (d, i) { d.classList.toggle('lit', !!e.ev.list[i] && e.ev.list[i].ok); d.title = e.ev.list[i] ? e.ev.list[i].label + '：' + e.ev.list[i].detail : ''; });
+    Array.prototype.forEach.call($('ckDots').children, function (d, i) { d.classList.toggle('lit', !!e.ev.list[i] && e.ev.list[i].ok); d.title = e.pending ? '讀取中…' : (e.ev.list[i] ? e.ev.list[i].label + '：' + e.ev.list[i].detail : ''); });
     var prev = cur.litPrev === undefined ? e.ev.lit : cur.litPrev;
     if (e.ev.lit > prev) {
       var un = AV.newlyUnlocked(prev, e.ev.lit);

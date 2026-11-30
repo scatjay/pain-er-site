@@ -70,12 +70,15 @@
   }
 
   /* ───── 檢核點（跨房間）───── */
-  function markersByRoom() {
+  /* 11-30 王韋杰「勘查卡六張卻 0/3」：畫布還沒從雲端讀回（或讀取丟例外）時，原本一律當成「沒有卡」→ 顯示 0/3。
+     現在這種房間不算 0，改在 flags.pending 記下，畫面顯示「讀取中」，下一輪重畫（大廳、房內每幾秒會重畫）讀完就補上。 */
+  function markersByRoom(flags) {
     var out = {};
     DB.listRooms(APP.SESS).forEach(function (r) {
       var full = null; try { full = DB.getRoom(r.code); } catch (e) {}
       if (!full || !full.members || !full.members[APP.me.sid]) return;      /* 別人的房間不必讀畫布（也就不會去訂閱它） */
-      try { out[r.code] = L.listMarkers(DB.getScene(r.code).concat(CORE.mcardEls(DB.getRoom(r.code)))).map(function (m) { return { id: m.id, type: m.type, author: m.author, refs: m.refs }; }); } catch (e) { out[r.code] = []; }
+      if (flags && DB.sceneReady && !DB.sceneReady(r.code)) flags.pending = true;
+      try { out[r.code] = L.listMarkers(DB.getScene(r.code).concat(CORE.mcardEls(DB.getRoom(r.code)))).map(function (m) { return { id: m.id, type: m.type, author: m.author, refs: m.refs }; }); } catch (e) { out[r.code] = []; if (flags) flags.pending = true; try { console.warn('markersByRoom', r.code, e); } catch (x) {} }
     });
     return out;
   }
@@ -84,10 +87,11 @@
     var rooms = DB.listRooms(APP.SESS).map(function (r) { return DB.getRoom(r.code); });
     var mine = rooms.filter(function (r) { return String(r.host) === String(sid) && r.members && r.members[sid]; });
     var meta = function (id) { return caseMeta(id || 'sms'); };   /* 10-27：每間房用自己的案例（再設計方向清單才對得上） */
-    var st = CORE.checkpointState(DB, APP.SESS, sid, APP.me.profile, markersByRoom(), meta);
+    var flags = { pending: false };
+    var st = CORE.checkpointState(DB, APP.SESS, sid, APP.me.profile, markersByRoom(flags), meta);
     var ev = CP.evaluate(st);
     APP.lit = ev.lit;
-    return { state: st, ev: ev, meta: meta };
+    return { state: st, ev: ev, meta: meta, pending: flags.pending };
   }
 
   /* ───── 登入 ─────
@@ -557,7 +561,7 @@
     var e = evaluateAll(), box = $('progressBox');
     if (e) {
       var first = e.ev.list.filter(function (x) { return !x.ok; })[0];
-      var w1 = '<details id="w1Wrap"><summary><b>痛點急診室 1/3（W6）的檢核點</b>　' + wkBadge(e.ev.passed, e.ev.total - e.ev.lit, e.ev.lit, e.ev.total, e.ev.next ? e.ev.next.text : '') + '</summary>' +
+      var w1 = '<details id="w1Wrap"><summary><b>痛點急診室 1/3（W6）的檢核點</b>　' + (e.pending ? '<span class="muted">讀取中…（畫布還在載入，先不顯示數字）</span>' : wkBadge(e.ev.passed, e.ev.total - e.ev.lit, e.ev.lit, e.ev.total, e.ev.next ? e.ev.next.text : '')) + '</summary>' +
         '<div class="dots" style="margin:6px 0">' + e.ev.list.map(function (x) { return '<i class="' + (x.ok ? 'lit' : '') + '" title="' + esc(x.label) + '" style="width:20px;height:20px"></i>'; }).join('') + '</div>' +
         (e.ev.next ? '<div id="lobbyNext" style="margin:6px 0;padding:6px 10px;border:var(--bw) solid var(--ink);border-radius:var(--r-m);background:var(--yellow);color:var(--ink-fixed);font-size:var(--fs-3)"><b>下一步</b>　' + esc(e.ev.next.text) + '</div>' : '') +
         '<details id="lobbyCk"' + (window.innerWidth >= 900 && !e.ev.passed ? ' open' : '') + '><summary style="cursor:pointer;font-size:var(--fs-2)" class="muted">六個檢核點要做什麼（完成 ✔、還沒 ✘）</summary>' + window.ERG_CHECKPOINTS.listHtml(e.ev, { compact: true }) + '</details></details>';
@@ -792,7 +796,7 @@
     if (!ONLINE || !window.firebase || !c || !A || !APP.me.sid) return;
     ensureMyScore(); scoreWatch.tick();
     if (!window.ERG_SCORES_READY) return;   /* 10-15：還沒讀到自己之前發布的成就就先不寫，不然會把別間房拿到的蓋成較少 */
-    var s = A.summary(c.player, P && P.achCtx ? P.achCtx() : {}); var prevSc = window.ERG_MY_SCORE || {}; s.skAsk = Math.max(Number(s.skAsk) || 1, Number(prevSc.skAsk) || 0); s.skCtx = Math.max(Number(s.skCtx) || 1, Number(prevSc.skCtx) || 0);   /* 11-10 4b4k0171：新房間的技能預設 1 不可蓋掉已發布的較高等級（等級不倒退） */
+    var s = A.summary(c.player, P && P.achCtx ? P.achCtx() : {}); var prevSc = window.ERG_MY_SCORE || {}; s.skAsk = Math.max(Number(s.skAsk) || 1, Number(prevSc.skAsk) || 0); s.skCtx = Math.max(Number(s.skCtx) || 1, Number(prevSc.skCtx) || 0);   /* 11-30：這些累計欄位也只准往大寫——成績是照『現在這間房』算的，換到累計較少的房間會把已發布的較大值蓋掉（劉人僡便利貼 26→0、張伯傑房間數 13→2）。playMin 是逐房累加、另有節流邏輯，不在這裡處理 */ ['cards', 'chatTurns', 'chatUniq', 'conclusions', 'events', 'partners'].forEach(function (k) { s[k] = Math.max(Number(s[k]) || 0, Number(prevSc[k]) || 0); });   /* 11-10 4b4k0171：新房間的技能預設 1 不可蓋掉已發布的較高等級（等級不倒退） */
     s.name = APP.me.name || APP.me.sid; s.cls = APP.me.cls || ''; s.t = Date.now();
     var d = A.scoreDecide(lastScore, s, force === true);
     if (!d.write) return; lastScore = { sig: d.sig, playMin: Number(s.playMin) || 0 };

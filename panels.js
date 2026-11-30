@@ -22,7 +22,7 @@
   var cpMemo = { t: 0, v: false };
   function cpAllOkNow() { var n = Date.now(); if (n - cpMemo.t < 5000) return cpMemo.v; cpMemo.t = n; try { var e = APP.evaluate && APP.evaluate(); cpMemo.v = !!(e && e.ev && e.ev.passed); } catch (x) { cpMemo.v = false; } return cpMemo.v; }
   P.cpAllOkNow = cpAllOkNow;
-  function achCtx() { var c = cur(); var cp = c ? cpAllOkNow() : false; var psc = window.ERG_MY_SCORE || {}; return { prevRooms: Number(psc.rooms) || 0, prevInterviewees: Number(psc.interviewees) || 0, cards: myCardCount(), cpAllOk: cp, shift: c && c.world && c.world.shift, cases: casesTried(), reports: reportsMade(), fb: fbMine(), keep: keptBadges(), sb: window.ERG_MY_SBD || null, prevSk: prevW8Sk(), cold: coldCtx(), allPl: (function () { try { return allMyPlayers(); } catch (e) { return null; } })() }; }
+  function achCtx() { var c = cur(); var cp = c ? cpAllOkNow() : false; var psc = window.ERG_MY_SCORE || {}; return { prevRooms: Number(psc.rooms) || 0, prevInterviewees: Number(psc.interviewees) || 0, cards: myCardCount(), cpAllOk: cp, shift: c && c.world && c.world.shift, cases: casesTried(), reports: reportsMade(), fb: fbMine(), keep: keptBadges(), sb: window.ERG_MY_SBD || null, prevSk: prevW8Sk(), cold: coldCtx(), chat: (c && skCache.code === c.code) ? skCache.st : null, allPl: (function () { try { return allMyPlayers(); } catch (e) { return null; } })() }; }
   /* 11-03 冷門房間／人物成就：清單（大廳讀進來的 er/{場次}/cold）＋我在所有房間的玩家紀錄（換案例開新房間也合併算） */
   var apMemo = { t: 0, code: '', v: null };   /* 一次重畫會連叫兩次（冷門成就、找對人），1 秒內共用 */
   function allMyPlayers() {
@@ -646,7 +646,7 @@
   /* ───── 檢核點與報告 ───── */
   function renderCp() {
     var p = $('p-cp'), e = APP.evaluate(); if (!e) return; cur().ev = e;
-    var html = (APP.week2Summary ? APP.week2Summary() : '') + '<details id="cpW1"' + (cur().cpW1Open ? ' open' : '') + '><summary style="cursor:pointer"><b>痛點急診室 1/3（W6）檢核點　' + e.ev.lit + ' / ' + e.ev.total + '</b> ' + (e.ev.passed ? '<span class="tag ok">全部完成</span>' : '<span class="muted" style="font-size:var(--fs-2)">還沒完成的可以繼續做（點開看全部、在這裡提交）</span>') + '</summary>' +
+    var html = (APP.week2Summary ? APP.week2Summary() : '') + '<details id="cpW1"' + (cur().cpW1Open ? ' open' : '') + '><summary style="cursor:pointer"><b>痛點急診室 1/3（W6）檢核點　' + (e.pending ? '讀取中…' : e.ev.lit + ' / ' + e.ev.total) + '</b> ' + (e.pending ? '<span class="muted" style="font-size:var(--fs-2)">畫布還在載入，幾秒後會自動更新</span>' : e.ev.passed ? '<span class="tag ok">全部完成</span>' : '<span class="muted" style="font-size:var(--fs-2)">還沒完成的可以繼續做（點開看全部、在這裡提交）</span>') + '</summary>' +
       (e.ev.next ? '<div id="cpNext" class="card" style="margin:6px 0;padding:8px 12px;box-shadow:var(--sh) var(--sh) 0 var(--ink);background:var(--yellow);color:var(--ink-fixed)"><b>下一步</b>　' + esc(e.ev.next.text) + '</div>' : '') +
       CP.listHtml(e.ev);
     var gate = CORE.submitGate(e.state), sub = !!(player().submitted);

@@ -257,7 +257,8 @@
       conclusions: arr(player.conclusions).length, chatTurns: Number(player.chatTurns || 0), chatUniq: Number(player.chatUniq || 0), playMin: Number(player.playMin || 0),
       night: !!(player.nightSeen || ctx.shift === 'night'), cpAllOk: !!ctx.cpAllOk,
       offTurns: Number((player.off || {}).n || 0), offRest: Number((player.off || {}).rest || 0), offLate: Number((player.off || {}).late || 0),
-      qEvent: Number((player.q || {}).ev || 0), qWhy: Number((player.q || {}).why || 0), qEcho: Number((player.q || {}).echo || 0), qIntro: Number((player.q || {}).intro || 0), qChain: Number((player.q || {}).chain || 0),
+      qEvent: Math.max(Number((player.q || {}).ev || 0), Number((ctx.chat || {}).ev || 0)), qWhy: Math.max(Number((player.q || {}).why || 0), Number((ctx.chat || {}).why || 0)), qEcho: Math.max(Number((player.q || {}).echo || 0), Number((ctx.chat || {}).echo || 0)),   /* 11-30 宋典軒：提問當下累加的計數不回溯（11-10 前問的「為甚麼」沒算）；呼叫端若已讀過自己這間房的逐字稿（ctx.chat＝chatStats 結果），跟累加值取大，不倒退、不新增讀取 */
+       qIntro: Number((player.q || {}).intro || 0), qChain: Number((player.q || {}).chain || 0),
       qKey3: key3Count(player, ctx),
       w8: skillsW8(ctx.sb, player),
       coldRoom: coldHit(ctx, player).rooms, coldPerson: coldHit(ctx, player).people,   /* 11-03：去過幾間冷門房間、問夠了幾位冷門人物（ctx.cold＝{ list, players }，players＝我在所有房間的玩家紀錄） */

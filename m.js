@@ -86,7 +86,7 @@
   S.refreshDots = function () {
     var e = APP.evaluate(); if (!e) return; cur.ev = e;
     Array.prototype.forEach.call($('ckDots').children, function (d, i) { d.classList.toggle('lit', !!e.ev.list[i] && e.ev.list[i].ok); });
-    var cl = $('ckLabel'); if (cl) cl.textContent = '檢核 ' + e.ev.lit + '/6';
+    var cl = $('ckLabel'); if (cl) cl.textContent = e.pending ? '檢核 讀取中…' : '檢核 ' + e.ev.lit + '/6';
     var prev = cur.litPrev === undefined ? e.ev.lit : cur.litPrev;
     if (e.ev.lit > prev) { var un = AV.newlyUnlocked(prev, e.ev.lit); toast('檢核點 ' + e.ev.lit + ' / 6' + (un.length ? '　解鎖外觀：' + un.map(function (u) { return u.label; }).join('、') : '')); }
     cur.litPrev = e.ev.lit;
