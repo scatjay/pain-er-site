@@ -218,7 +218,7 @@
   }
 
   /* ———— 畫面 ———— */
-  function renderAll() { S.pendingRender = false; if (!S.sid || !S.loaded) return; compute(); renderTop(); renderCards(); renderDir(); renderRows(); renderReal(); renderExport(); if (window.ERG_PROTO_UI) { try { window.ERG_PROTO_UI.render(); } catch (e) { console.warn('[proto]', e); } } }
+  function renderAll() { S.pendingRender = false; if (!S.sid || !S.loaded) return; compute(); renderTop(); renderCards(); renderDir(); renderRows(); renderReal(); renderExport(); if (window.ERG_PROTO_UI) { try { window.ERG_PROTO_UI.render(); } catch (e) { console.warn('[proto]', e); } } if (window.ERG_PXS && window.ERG_PXS.on) { try { window.ERG_PXS.render(); } catch (e) { console.warn('[pxs]', e); } } }
   function progressChips(st) {
     function chip(ok, t) { return '<span class="pchip ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓ ' : '✗ ') + esc(t) + '</span>'; }
     return chip(st.dirOk, '方向') + chip(st.rowsDone >= PX.LIMITS.minRows, '對準表 ' + st.rowsDone + '／' + PX.LIMITS.minRows) + chip(st.gaps.length === 0 && st.rowsFilled > 0, st.gaps.length ? '指不回訪談 ' + st.gaps.length + ' 列' : '都有依據') + chip(st.realDone === 3, '現實題 ' + st.realDone + '／3');
@@ -382,16 +382,18 @@
     if ((v.buttons.length || v.trial) && !pu.linkOk(v.kind)) h += '<div class="muted">' + esc(WK.TXT.needLink) + '</div>';
     return h;
   }
+  function SX() { return !!(window.ERG_PXS && window.ERG_PXS.on); }
+  function MORE() { return SX() ? ' pxs-more' : ''; }   /* 簡化版：這些收進「更多」 */
   function weeklyHtml(v) {
     var u = v.unit, noLinks = v.priors.filter(function (p) { return !p.sent; });
     var h = '<div class="wk wk-box" id="wkBox"><div class="wk-h">這一週要交：' + esc(u.name) + '（' + esc(u.week) + '）' + esc(u.title) + '</div>' +
-      '<div class="muted">' + esc(v.isFinal ? WK.TXT.notSubmit : WK.TXT.flipLine) + '</div><ul>' + v.deliver.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      '<div class="muted' + MORE() + '">' + esc(v.isFinal ? WK.TXT.notSubmit : WK.TXT.flipLine) + '</div><ul class="' + MORE().trim() + '">' + v.deliver.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
     if (u.modes && !v.chosen) h += '<div class="wk-box wk-warn" id="wkModeAsk2"><b>' + esc(WK.TXT.needMode) + '</b><div class="wk-mode">' + [1, 2, 3].map(function (k) { return '<button type="button" data-pt="mode" data-v="' + k + '">' + ['新手', '中級', '專家'][k - 1] + '</button>'; }).join('') + '</div></div>';
     h += '<div class="wk-h2"><b>自己先看一眼</b>　<span class="muted">（隨時更新）</span></div>' + (v.isFinal ? '' : '<div class="muted" id="wkSelfNote">' + esc(WK.TXT.selfNote) + '</div>') + WK.lightsHtml(v.lights);
     var miss = v.missing.slice(0, 6);
     if (miss.length) h += '<div class="muted">還缺：</div><ul id="wkMissing">' + miss.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' + (v.missing.length > 6 ? '<div class="muted">…還有 ' + (v.missing.length - 6) + ' 項</div>' : '');
     else h += '<div class="ok">✓ 這一份該有的都有了。</div>';
-    h += markersHtml(v);
+    h += SX() ? '<div class="pxs-more">' + markersHtml(v) + '</div>' : markersHtml(v);
     if (v.isFinal && noLinks.length) h += '<div class="muted" id="wkPrior">前面的份還沒貼連結：' + noLinks.map(function (p) { return esc(WK.unitName(p.unit)); }).join('、') + '。現在送審會以本週這一份的標準來看；前面的份可以之後補。</div>';
     return h + '</div>';
   }
@@ -418,8 +420,8 @@
     var gate = v.gate, alignUnit = UN.DATA.alignGate.indexOf(v.unit.id) >= 0, fin = v.isFinal, canSend = fin && gate.ok && !done;
     var note = !fin ? WK.TXT.flipOnly : done ? PX.submitNote(S.subs, NOW()).text : gate.ok ? WK.TXT.finalSend + '一天可以送一次（明天 00:00 可再送）。' : gate.why + (gate.reasons.length > 1 ? '（還有 ' + (gate.reasons.length - 1) + ' 項）' : '');
     $('secExport').innerHTML = '<h2>④ 交出去</h2>' + weeklyHtml(v) + (alignUnit && fin ? '<div id="exProblems">' + problemList() + '</div>' : '') +
-      '<div class="bar"><button id="pdfBtn" data-act="pdf">另存 PDF 交 flipclass</button> <button id="dlBtn" data-act="dl">下載可列印頁（手機用）</button> <span class="muted">PDF 沒完成也能存，頁首會寫還缺什麼。</span></div>' +
-      '<div class="bar"><button id="submitBtn" data-act="submit"' + (canSend ? '' : ' disabled') + '>' + (!fin ? '這一份不用送審' : done ? '今天已送審' : '送審最後版本') + '</button> <span class="muted" id="submitNote">' + esc(note) + '</span></div>' +
+      '<div class="bar' + MORE() + '"><button id="pdfBtn" data-act="pdf">另存 PDF 交 flipclass</button> <button id="dlBtn" data-act="dl">下載可列印頁（手機用）</button> <span class="muted">PDF 沒完成也能存，頁首會寫還缺什麼。</span></div>' +
+      '<div class="bar' + (!fin ? MORE() : '') + '"><button id="submitBtn" data-act="submit"' + (canSend ? '' : ' disabled') + '>' + (!fin ? '這一份不用送審' : done ? '今天已送審' : '送審最後版本') + '</button> <span class="muted" id="submitNote">' + esc(note) + '</span></div>' +
       (fin ? revSectionHtml(v) : '<div id="revBox">' + WK.histHtml(S.revs) + '</div>');
   }
   /* 畫面上輸入框裡有人在打字時不重畫「④ 交出去」（試用紀錄的三個格子），免得字被洗掉 */
@@ -621,6 +623,7 @@
     });
   }
   function goTo(where) {
+    if (window.ERG_PXS && window.ERG_PXS.on && window.ERG_PXS.beforeGoTo) { try { window.ERG_PXS.beforeGoTo(where); } catch (e) {} }   /* 簡化版：要去的地方在「完整提案」裡就先展開 */
     var id = where === 'cards' ? 'secCards' : where === 'dir' ? 'secDir' : where === 'real' ? 'secReal' : where === 'proto' ? 'secProto' : (where === 'export' || where === 'rev') ? 'secExport' : /^row-\d+$/.test(where) ? where : 'secRows';
     var el = $(id) || $('secRows'); if (el) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); var f = el.querySelector('textarea,input,select'); if (f && where !== 'export' && where !== 'rev') setTimeout(function () { f.focus({ preventScroll: true }); }, 350); }
   }

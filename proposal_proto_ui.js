@@ -12,9 +12,10 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function S() { return window.ERG_PX_S || null; }
+  function SIMPLE() { return !!(window.ERG_PXS && window.ERG_PXS.on); }   /* 提案室簡化版（proposal_simple.js）：沒選過模式時預設新手；每一步用同一個畫面外殼，不再自己分頁 */
   function lvNow() {
     var s = S(); var sid = s && s.sid; var l = U && sid ? U.readLocal(window.localStorage, sid) : null;
-    return P.level(l ? l.lv : 3);
+    return P.level(l ? l.lv : (SIMPLE() ? 1 : 3));
   }
   function lvChosen() { var s = S(); var sid = s && s.sid; return !!(U && sid && U.readLocal(window.localStorage, sid)); }   /* 這位學生選過模式了嗎（沒選過時 lvNow 仍是專家，但 2/3、3/3 要先問一次） */
   function toolsFor(lv) { return P.TOOLS.filter(function (t) { return lv !== 1 || t.k === 'dsg' || t.k === 'ais'; }); }
@@ -164,7 +165,7 @@
       h += '<div class="pt-note">再挑 ' + (v.heur >= 10 ? '至少一項到多項' : v.heur + ' 項') + '看看這一版有沒有顧到：</div><div class="pt-heur">' + P.HEUR.map(function (x) { return '<button class="pt-h1' + (picked.indexOf(x.k) >= 0 ? ' on' : '') + '" data-pt="heur" data-k="' + x.k + '">' + esc(x.k + ' ' + x.n) + '</button>'; }).join('') + '</div>';
     }
     var miss = P.missing(p, v.lv, unitNeed(v.lv));
-    h += '<div class="pt-miss ' + (miss.length ? 'bad' : 'ok') + '">' + (miss.length ? '還差：' + miss.map(esc).join('；') : '✓ 這一版的紀錄完整了。到上面「為什麼選它」補一句，再送審。') + '</div>';
+    h += '<div class="pt-miss ' + (miss.length ? 'bad' : 'ok') + '">' + (miss.length ? '還差：' + miss.map(esc).join('；') : (SIMPLE() ? '✓ 這一版的紀錄完整了。' : '✓ 這一版的紀錄完整了。到上面「為什麼選它」補一句，再送審。')) + '</div>';
     h += achBar(v.lv) + '<div class="pt-bar"><button class="pt-big" data-pt="save">💾 記下目前這一版</button></div>';
     return h;
   }
@@ -216,12 +217,12 @@
     var head = ask + '<h2>③ 做成能測的原型</h2><div class="muted">用你前面對準的訪談與線索，產生指令，貼到 Claude／Figma／Google AI Studio 做出來，再把結果貼回這裡檢查。全部用練習資料。' +
       ' <a href="https://claude.ai/code/artifact/a21e7a8b-aefe-4383-a745-0f764a91a1f5#' + partKey() + '" target="_blank" rel="noopener">學習單有完整流程</a>　<a href="https://scatjay.github.io/wenhua-designjam-site/hh_open.html" target="_blank" rel="noopener">開了樣板檔案先回報</a></div>' + (partModes() ? modeBar(lv) : '<div class="pt-note">這一份全班同一套，不分新手、中級、專家；從下一個有模式的那一份才會選。</div>') + preBox();
     var body;
-    if (v.oneStep) {
+    if (v.oneStep && !SIMPLE()) {
       var steps = [stepPick, stepCopy, stepBack, stepCheck];
       body = '<div class="pt-prog">第 ' + (T.step + 1) + ' 步／共 4 步</div>' + steps[T.step](v) +
         '<div class="pt-bar pt-nav">' + (T.step > 0 ? '<button class="pt-big g" data-pt="prev">← 上一步</button>' : '') + (T.step < 3 ? '<button class="pt-big" data-pt="next">下一步 →</button>' : '') + '</div>';
     } else {
-      body = [stepPick, stepCopy, stepBack, stepCheck].map(function (f) { return '<div class="pt-blk">' + f(v) + '</div>'; }).join('');
+      body = [stepPick, stepCopy, stepBack, stepCheck].map(function (f, i) { return '<div class="pt-blk"' + (SIMPLE() ? ' data-s="' + i + '"' : '') + '>' + f(v) + '</div>'; }).join('');
     }
     el.innerHTML = head + body + coachHtml(lv);
     applyFocus(lv);
