@@ -374,7 +374,11 @@ var CLASS_WINDOWS = [].concat(
     if (!u) { $('gate').hidden = false; $('dashboard').hidden = true; return; }
     var email = (u.email || '').toLowerCase();
     if (!(DEV && u.isAnonymous) && TEACHER_EMAILS.indexOf(email) < 0) { say('這個帳號（' + esc(email) + '）不在教師名單裡。請換一個帳號登入。'); auth.signOut(); return; }
-    if (email === 'yuling13905@gmail.com') { DEID = true; syncDeid(); $('deidBtn').disabled = true; $('deidBtn').title = '這個帳號固定去識別化'; }
+    if (email === 'yuling13905@gmail.com') {   /* 只開放到 12/4 成大分享結束 */
+      var GEND = Date.parse('2026-12-04T14:00:00+08:00');
+      if (Date.now() >= GEND) { say('這個帳號的開放時間已結束（12/4 14:00）。'); auth.signOut(); return; }
+      setInterval(function () { if (Date.now() >= GEND) auth.signOut().then(function () { location.reload(); }); }, 15000);
+      DEID = true; syncDeid(); $('deidBtn').disabled = true; $('deidBtn').title = '這個帳號固定去識別化'; }
     $('gate').hidden = true; $('dashboard').hidden = false; $('whoami').textContent = email || '（本機測試・匿名）'; boot();
   });
   /* 登出：登出後整頁重新載入，清掉所有監聽與畫面上的學生資料（共用電腦時不留東西） */
