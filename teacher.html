@@ -338,7 +338,7 @@ body.proj .priv{display:none!important}
 <script src="week2.js?v=202612011603"></script><script src="ui_level.js?v=202612011603"></script><script src="teacher_model.js?v=202612011603"></script>
 <script>
 /* 教師名單：只有這裡的 Google 帳號能進。要加人就加在這裡（改完重新部署；資料庫規則 tools/er_after_google_enabled.py 也要加）。 */
-var TEACHER_EMAILS = ['scatjay@gmail.com', 'chihchiehyang@stust.edu.tw', 'prof.chwu@mx.nthu.edu.tw', 'nthuchwu@gapp.nthu.edu.tw'];   /* 10-16 楊老師：清大吳智鴻老師（觀摩用，含後台） */
+var TEACHER_EMAILS = ['scatjay@gmail.com', 'chihchiehyang@stust.edu.tw', 'prof.chwu@mx.nthu.edu.tw', 'nthuchwu@gapp.nthu.edu.tw', 'yuling13905@gmail.com'];   /* 12-03 成大黃于玲老師（固定去識別化）；10-16 楊老師：清大吳智鴻老師（觀摩用，含後台） */
 /* 老師後台自己的網址（登入頁的 QR：老師用手機掃了開後台）。 */
 var TEACHER_URL = 'https://scatjay.github.io/pain-er-site/teacher.html';
 /* QR 用的網址多帶一個參數：LINE 掃到會改用手機的預設瀏覽器開（LINE 內建瀏覽器不能做 Google 登入） */
@@ -374,6 +374,7 @@ var CLASS_WINDOWS = [].concat(
     if (!u) { $('gate').hidden = false; $('dashboard').hidden = true; return; }
     var email = (u.email || '').toLowerCase();
     if (!(DEV && u.isAnonymous) && TEACHER_EMAILS.indexOf(email) < 0) { say('這個帳號（' + esc(email) + '）不在教師名單裡。請換一個帳號登入。'); auth.signOut(); return; }
+    if (email === 'yuling13905@gmail.com') { DEID = true; syncDeid(); $('deidBtn').disabled = true; $('deidBtn').title = '這個帳號固定去識別化'; }
     $('gate').hidden = true; $('dashboard').hidden = false; $('whoami').textContent = email || '（本機測試・匿名）'; boot();
   });
   /* 登出：登出後整頁重新載入，清掉所有監聽與畫面上的學生資料（共用電腦時不留東西） */
