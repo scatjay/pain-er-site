@@ -29,6 +29,7 @@ var SITE_CONFIG = {"firebase": {"apiKey": "AIzaSyDD0t3h27gEkfNhdbiTqu4cqn2YAU3La
     return t.replace(/@import\s+(["'])([^"']+)\1/g, function (m, q, u) { var b = sub(u); return b ? '@import "' + b + '"' : m; });
   }
   function jsRewrite(t, path) {
+    t = t.replace(/import\.meta\.url/g, JSON.stringify(absUrl(path))); // 模組以 blob 載入時 import.meta.url 會變 blob:，換成原本的絕對網址
     return t.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])([^"'\n]+)\2/g, function (m, a, q, s) {
       if (!/^(\.{0,2}\/)/.test(s)) return m; var p = resolve(path, s); return has(p) ? a + q + absUrl(p) + q : m;
     });
