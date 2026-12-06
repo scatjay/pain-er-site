@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>急診室登入</title>
+<style>
+:root{color-scheme:light dark;--bg:#F4F6F5;--fg:#1F2A30;--a:#1F6F78;--mute:#5A6970}
+@media (prefers-color-scheme:dark){:root{--bg:#10171A;--fg:#E5ECEE;--a:#6FC3CB;--mute:#9AAAB0}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;padding:20px}
+main{width:100%;max-width:380px}h1{font-size:26px;margin:0 0 6px}p{color:var(--mute);margin:0 0 18px}
+button{min-height:52px;width:100%;border:0;border-radius:10px;background:var(--a);color:#fff;font:700 18px inherit;cursor:pointer}
+@media (prefers-color-scheme:dark){button{color:#0b1a1d}}
+button:disabled{opacity:.55;cursor:default}
+#msg{min-height:28px;margin-top:14px;color:var(--mute)}#err{min-height:28px;color:#B3392F;font-weight:700}
+@media (prefers-color-scheme:dark){#err{color:#FF8A80}}
+#out{position:fixed;top:8px;right:8px;min-height:44px;min-width:64px;width:auto;padding:6px 14px;background:transparent;border:2px solid var(--mute);color:var(--fg)}
+</style></head><body>
+<button id="out" type="button" hidden>登出</button>
+<main><h1>急診室登入</h1><p>請用 Google 帳號登入（和進遊戲用同一個）。</p>
+<button id="go" type="button">用 Google 登入</button><div id="msg" role="status"></div><div id="err" role="alert"></div></main>
+<script>window.__SITE_PAGE="proposal.html";</script>
+<script src="gate.js"></script></body></html>
